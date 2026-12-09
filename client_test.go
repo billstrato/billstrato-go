@@ -156,6 +156,42 @@ func TestRetriesKeepTheIdempotencyKey(t *testing.T) {
 	}
 }
 
+func TestGrantPeriodsCompsAndCreditGrants(t *testing.T) {
+	f, c := newFake(t,
+		answer{200, nil, `{"result":{"id":"g1","entitlement":"pro","starts_at":"2027-01-01T00:00:00Z","expires_at":"2027-02-01T00:00:00Z","status":"scheduled"}}`},
+		answer{200, nil, `{"result":{"id":"c1","product":"pro_monthly","price_id":null,"interval":"month","interval_count":1,"starts_at":"2027-01-01T00:00:00Z","expires_at":null,"status":"active","next_refill_at":null}}`},
+		answer{200, nil, `{"result":{"id":"cg1","entitlement":"coins","amount":100,"interval":"month","mode":"top_up","expires_after":"period","status":"active","periods_booked":1}}`},
+		answer{200, nil, `{"result":{"id":"g1","entitlement":"pro","revoked":true}}`},
+		answer{200, nil, `{"result":{"customer":{"id":"x","app_user_id":"u1"},"grants":[{"id":"g2","source":"comp","comp_id":"c1","status":"active","editable":false}],"comps":[],"credit_grants":[],"expiring_credits":[{"entitlement":"coins","amount":5,"expires_at":"2027-01-31T00:00:00Z","lot_id":"l1"}]}}`},
+	)
+	ctx := context.Background()
+	start := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+	end := start.AddDate(0, 1, 0)
+	g, err := c.Customers.Grant(ctx, GrantParams{AppUserID: "u1", Entitlement: "pro", StartsAt: &start, ExpiresAt: &end})
+	if err != nil || g.Status != "scheduled" || !g.StartsAt.Equal(start) {
+		t.Fatal(g, err)
+	}
+	if f.reqs[0].body["starts_at"] != "2027-01-01T00:00:00Z" || f.reqs[0].body["expires_at"] != "2027-02-01T00:00:00Z" || f.reqs[0].idem == "" {
+		t.Fatalf("%+v", f.reqs[0])
+	}
+	comp, err := c.Customers.CreateComp(ctx, CompParams{AppUserID: "u1", Product: "pro_monthly"}, WithIdempotencyKey("comp-1"))
+	if err != nil || comp.ID != "c1" || comp.PriceID != nil || f.reqs[1].idem != "comp-1" || f.reqs[1].body["product"] != "pro_monthly" {
+		t.Fatal(comp, err, f.reqs[1])
+	}
+	cg, err := c.Credits.CreateGrant(ctx, CreditGrantParams{AppUserID: "u1", Entitlement: "coins", Amount: 100, Interval: CreditGrantMonthly, Mode: CreditGrantTopUp, ExpiresAfter: "period"})
+	if err != nil || cg.Mode != CreditGrantTopUp || cg.PeriodsBooked != 1 || f.reqs[2].body["interval"] != "month" || f.reqs[2].idem == "" {
+		t.Fatal(cg, err, f.reqs[2])
+	}
+	r, err := c.Customers.RevokeGrant(ctx, "g1", "")
+	if err != nil || !r.Revoked || f.reqs[3].body["grant_uuid"] != "g1" || f.reqs[3].body["reason"] != nil {
+		t.Fatal(r, err, f.reqs[3])
+	}
+	all, err := c.Customers.Grants(ctx, "u1")
+	if err != nil || all.Grants[0].CompID != "c1" || all.Grants[0].Editable || all.ExpiringCredits[0].Amount != 5 || f.reqs[4].query != "app_user_id=u1" {
+		t.Fatal(all, err)
+	}
+}
+
 func TestOwnIdempotencyKey(t *testing.T) {
 	f, c := newFake(t)
 	_, _ = c.Checkout.Create(context.Background(), CheckoutParams{AppUserID: "u1", Items: []CheckoutItem{{PriceID: "p"}}}, WithIdempotencyKey("order-42"))

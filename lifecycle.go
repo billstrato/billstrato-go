@@ -71,6 +71,9 @@ type PriceMigrationResult struct {
 	EffectiveAt   time.Time         `json:"effective_at"`
 	Subscriptions map[string]int64  `json:"subscriptions"`
 	Stores        map[string]string `json:"stores,omitempty"`
+	// SkippedReasons says why skipped subscriptions are left alone:
+	// "change_scheduled" when the customer scheduled another plan.
+	SkippedReasons map[string]int64 `json:"skipped_reasons,omitempty"`
 }
 
 // Migrate schedules the move. Each affected subscription gets a
@@ -92,6 +95,8 @@ type PriceMigration struct {
 	Note        string           `json:"note"`
 	CreatedAt   time.Time        `json:"created_at"`
 	Counts      map[string]int64 `json:"counts"`
+	// SkippedReasons counts the skipped subscriptions by reason (change_scheduled).
+	SkippedReasons map[string]int64 `json:"skipped_reasons,omitempty"`
 }
 
 // Migrations lists the price migrations of the project.

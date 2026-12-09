@@ -59,6 +59,14 @@ const (
 	CancelImmediately CancelMode = "immediately"
 )
 
+// Effective says when a plan change takes effect.
+type Effective string
+
+const (
+	EffectiveNow       Effective = "now"
+	EffectivePeriodEnd Effective = "period_end"
+)
+
 // Proration says how a plan change is charged.
 type Proration string
 
@@ -116,6 +124,25 @@ type CreditInterval string
 const (
 	CreditsEveryPeriod CreditInterval = "period" // with each payment
 	CreditsEveryMonth  CreditInterval = "month"  // monthly, also on yearly plans
+)
+
+// CreditGrantInterval says how often a credit grant books.
+type CreditGrantInterval string
+
+const (
+	CreditGrantOnce    CreditGrantInterval = "once"
+	CreditGrantDaily   CreditGrantInterval = "day"
+	CreditGrantWeekly  CreditGrantInterval = "week"
+	CreditGrantMonthly CreditGrantInterval = "month"
+	CreditGrantYearly  CreditGrantInterval = "year"
+)
+
+// CreditGrantMode says how a credit grant books.
+type CreditGrantMode string
+
+const (
+	CreditGrantAdd   CreditGrantMode = "add"    // adds the amount each period
+	CreditGrantTopUp CreditGrantMode = "top_up" // raises the balance to the amount, never lowers it
 )
 
 // CreditPolicy says what happens to unused credits at the next booking.

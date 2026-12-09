@@ -116,6 +116,12 @@ func TestNewEventShapesDecode(t *testing.T) {
 		`{"provider":"app_store","transaction_id":"t","answered":true,"consumption_percent":0.4}`: func(d *EventData) bool {
 			return d.Answered && *d.ConsumptionPercent == 0.4
 		},
+		`{"customer":{"id":"c","app_user_id":"u"},"entitlement":"coins","delta":-5,"balance":10,"reason":"expired","lot_id":"l1"}`: func(d *EventData) bool {
+			return d.Delta == -5 && d.Reason == "expired" && d.LotID == "l1"
+		},
+		`{"customer":{"id":"c","app_user_id":"u"},"entitlement":"coins","delta":100,"balance":100,"reason":"grant","grant_id":"cg1","expires_at":"2027-02-01T00:00:00Z"}`: func(d *EventData) bool {
+			return d.GrantID == "cg1" && d.ExpiresAt != nil
+		},
 	}
 	for raw, check := range cases {
 		e := Event{Data: json.RawMessage(raw)}

@@ -1,5 +1,6 @@
 # A tag vX.Y.Z is the release: Go modules are served from tags. This workflow tests the tag,
 # makes the proxy fetch it (so pkg.go.dev shows it at once) and creates the GitHub release.
+# The Billstrato monorepo creates the tag after a deploy (its scripts/sync_sdk.sh --release).
 name: release
 on:
   push:
@@ -22,4 +23,4 @@ jobs:
       - name: GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+        run: gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes

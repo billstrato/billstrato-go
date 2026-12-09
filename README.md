@@ -53,6 +53,26 @@ case err != nil:
 fmt.Println("left:", balance.Balance)
 ```
 
+## Grants, comps and credit grants
+
+Give access or credits for free, for support cases and promotions. Every create is safe to retry.
+
+```go
+start := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+end := start.AddDate(0, 1, 0)
+// one entitlement for January
+_, err := client.Customers.Grant(ctx, billstrato.GrantParams{AppUserID: "user_42", Entitlement: "pro", StartsAt: &start, ExpiresAt: &end})
+// a whole product, its credits refilled each period, until revoked
+comp, err := client.Customers.CreateComp(ctx, billstrato.CompParams{AppUserID: "user_42", Product: "pro_monthly"})
+// 100 coins every month that lapse at the end of the month
+_, err = client.Credits.CreateGrant(ctx, billstrato.CreditGrantParams{AppUserID: "user_42", Entitlement: "coins", Amount: 100,
+	Interval: billstrato.CreditGrantMonthly, ExpiresAfter: "period"})
+// everything a customer was given
+given, err := client.Customers.Grants(ctx, "user_42")
+```
+
+`UpdateGrant`/`RevokeGrant`, `UpdateComp`/`RevokeComp` and `Credits.UpdateGrant`/`Credits.RevokeGrant` change or end them. `CreditParams.ExpiresAt` lets credits added with `Credits.Adjust` lapse.
+
 ## Checkout
 
 ```go
@@ -141,7 +161,7 @@ billstrato.New(key,
 
 ## Covered API
 
-Customers (info, upsert, session, grant, revoke, alias, export, erase, list, count), credits, checkout, subscriptions (cancel, resume, pause, extend, change, manage link, list), refunds, orders, transactions, catalog (products, entitlements, offerings, discounts, store offers, mappings, sync, import), webhook endpoints, events (list, replay, reprocess, simulate, types, inbound), analytics (including the revenue report and CSV/DATEV bookings export), referrals, legal declarations, price migrations and the owner policy for product changes, imports from RevenueCat, Stripe and the stores, notification forwarding, sandbox reset, project, providers and the readiness check. Connecting providers, keys, team, data processing agreement and billing stay in the console on purpose.
+Customers (info, upsert, session, grant, revoke, grants, comps, alias, export, erase, list, count), credits (including credit grants), checkout, subscriptions (cancel, resume, pause, extend, change, manage link, list), refunds, orders, transactions, catalog (products, entitlements, offerings, discounts, store offers, mappings, sync, import), webhook endpoints, events (list, replay, reprocess, simulate, types, inbound), analytics (including the revenue report and CSV/DATEV bookings export), referrals, legal declarations, price migrations and the owner policy for product changes, imports from RevenueCat, Stripe and the stores, notification forwarding, sandbox reset, project, providers and the readiness check. Connecting providers, keys, team, data processing agreement and billing stay in the console on purpose.
 
 A test compares the library with the API definition, so no route is left out.
 
@@ -155,9 +175,7 @@ BILLSTRATO_TEST_API=http://127.0.0.1:8090/api/v1 BILLSTRATO_TEST_SECRET_KEY=sk_t
 
 ## Releasing
 
-1. Update `CHANGELOG.md` and the version constant in `billstrato.go`.
-2. Tag and push: `git tag v0.1.0 && git push origin v0.1.0`.
-3. The `release` workflow tests the tag, makes proxy.golang.org fetch it (pkg.go.dev shows it within minutes) and creates the GitHub release.
+Releases are made by the Billstrato monorepo, which this repository mirrors: after each deploy of the API, an SDK that changed gets the next version (the `Version` constant and `CHANGELOG.md` are updated in the release commit) and the tag `vX.Y.Z`. The `release` workflow then tests the tag, makes proxy.golang.org fetch it (pkg.go.dev shows it within minutes) and creates the GitHub release.
 
 Nothing to configure: Go modules are served straight from the tags of this repository. Module path and repository must stay `github.com/billstrato/billstrato-go`.
 

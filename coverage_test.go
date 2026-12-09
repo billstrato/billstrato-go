@@ -38,8 +38,27 @@ func TestEveryRouteIsCoveredAndEveryFieldExists(t *testing.T) {
 		},
 		func() { _, _ = c.Customers.Session(ctx, "u", 10) },
 		func() {
-			_, _ = c.Customers.Grant(ctx, GrantParams{AppUserID: "u", Entitlement: "e", Days: Int32(1), Note: "n"})
+			_, _ = c.Customers.Grant(ctx, GrantParams{AppUserID: "u", Entitlement: "e", Days: Int32(1), StartsAt: &now, ExpiresAt: &now, Note: "n"})
 		},
+		func() { _, _ = c.Customers.Grants(ctx, "u") },
+		func() {
+			_, _ = c.Customers.UpdateGrant(ctx, GrantUpdateParams{GrantID: "g", ExpiresAt: &now, UntilRevoked: true, Note: String("n")})
+		},
+		func() { _, _ = c.Customers.RevokeGrant(ctx, "g", "r") },
+		func() {
+			_, _ = c.Customers.CreateComp(ctx, CompParams{AppUserID: "u", Product: "p", PriceID: "x", StartsAt: &now, ExpiresAt: &now, Days: Int32(1), Note: "n"})
+		},
+		func() {
+			_, _ = c.Customers.UpdateComp(ctx, CompUpdateParams{CompID: "c", ExpiresAt: &now, UntilRevoked: true, Note: String("n")})
+		},
+		func() { _, _ = c.Customers.RevokeComp(ctx, "c", "r") },
+		func() {
+			_, _ = c.Credits.CreateGrant(ctx, CreditGrantParams{AppUserID: "u", Entitlement: "e", Amount: 1, Interval: CreditGrantMonthly, Mode: CreditGrantTopUp, StartsAt: &now, EndsAt: &now, ExpiresAfter: "period", ExpiresAt: &now, Note: "n"})
+		},
+		func() {
+			_, _ = c.Credits.UpdateGrant(ctx, CreditGrantUpdateParams{CreditGrantID: "g", Amount: Int64(1), Mode: CreditGrantAdd, EndsAt: &now, UntilRevoked: true, ExpiresAfter: "none", ExpiresAt: &now, Note: String("n")})
+		},
+		func() { _, _ = c.Credits.RevokeGrant(ctx, "g", "r") },
 		func() { _, _ = c.Customers.Revoke(ctx, "u", "e", "r") },
 		func() { _, _ = c.Customers.Alias(ctx, "a", "b") },
 		func() { _, _ = c.Customers.Export(ctx, "u") },
@@ -47,7 +66,7 @@ func TestEveryRouteIsCoveredAndEveryFieldExists(t *testing.T) {
 		func() { _, _ = c.Customers.List(ctx, CustomerListParams{Search: "s"}) },
 		func() { _, _ = c.Customers.Count(ctx) },
 		func() {
-			_, _ = c.Credits.Adjust(ctx, CreditParams{AppUserID: "u", Entitlement: "e", Delta: 1, Key: "k", Note: "n"})
+			_, _ = c.Credits.Adjust(ctx, CreditParams{AppUserID: "u", Entitlement: "e", Delta: 1, Key: "k", Note: "n", ExpiresAt: &now})
 		},
 		func() {
 			_, _ = c.Checkout.Create(ctx, CheckoutParams{AppUserID: "u", Provider: ProviderStripe, Items: []CheckoutItem{{PriceID: "p"}}, SuccessURL: "s", CancelURL: "c", DiscountCode: "D", PaymentMethods: []string{"card"}, Locale: "de", Metadata: json.RawMessage(`{}`)})
@@ -57,6 +76,7 @@ func TestEveryRouteIsCoveredAndEveryFieldExists(t *testing.T) {
 		func() { _, _ = c.Subscriptions.Pause(ctx, "s", &now) },
 		func() { _, _ = c.Subscriptions.Extend(ctx, "s", 3) },
 		func() { _, _ = c.Subscriptions.Change(ctx, "s", "p", Prorate) },
+		func() { _, _ = c.Subscriptions.ChangeAtPeriodEnd(ctx, "s", "p") },
 		func() {
 			_, _ = c.Subscriptions.ManageLink(ctx, ManageLinkParams{AppUserID: "u", SubscriptionID: "s", ReturnURL: "r", ExpiresInHours: 2})
 		},
@@ -90,7 +110,7 @@ func TestEveryRouteIsCoveredAndEveryFieldExists(t *testing.T) {
 		func() { _, _ = c.Catalog.Offerings.List(ctx) },
 		func() {
 			_, _ = c.Catalog.Discounts.Upsert(ctx, DiscountParams{Code: "C", Name: "n", DiscountType: DiscountFixedAmount, PercentBps: Int32(1), AmountMinor: Int64(1), Currency: "EUR",
-				Duration: DurationRepeating, DurationMonths: Int32(1), ProductIdentifier: "p", MaxRedemptions: Int32(1), ExpiresAt: &now})
+				Duration: DurationRepeating, DurationMonths: Int32(1), ProductIdentifier: "p", MaxRedemptions: Int32(1), ExpiresAt: &now, MaxPerCustomer: Int32(1), FirstPurchaseOnly: true})
 		},
 		func() { _ = c.Catalog.Discounts.Archive(ctx, "C") },
 		func() { _, _ = c.Catalog.Discounts.List(ctx) },

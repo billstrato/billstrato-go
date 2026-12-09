@@ -93,6 +93,9 @@ const (
 	CodeSandboxCustomerLimit    = "billstrato.sandbox_customer_limit"
 	CodeIdempotencyKeyReused    = "billstrato.idempotency_key_reused"
 	CodeRequestInProgress       = "billstrato.request_in_progress"
+	CodeGrantNotEditable        = "billstrato.grant_not_editable"
+	CodeInvalidPeriod           = "billstrato.invalid_period"
+	CodeInvalidExpiry           = "billstrato.invalid_expiry"
 )
 
 // Sentinel errors for errors.Is.

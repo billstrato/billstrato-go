@@ -6,6 +6,7 @@ import (
 	"iter"
 	"net/http"
 	"net/url"
+	"time"
 )
 
 // CustomersService reads and changes customers. Customers are identified by
@@ -63,14 +64,107 @@ func (s *CustomersService) Session(ctx context.Context, appUserID string, ttlMin
 type GrantParams struct {
 	AppUserID   string `json:"app_user_id"`
 	Entitlement string `json:"entitlement"`
-	Days        *int32 `json:"days,omitempty"` // nil = forever
-	Note        string `json:"note,omitempty"`
+	Days        *int32 `json:"days,omitempty"` // nil and no ExpiresAt = until revoked
+	// StartsAt schedules the grant: the entitlement unlocks then. nil = now.
+	StartsAt *time.Time `json:"starts_at,omitempty"`
+	// ExpiresAt ends the grant at a fixed time, instead of Days.
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+	Note      string     `json:"note,omitempty"`
 }
 
 // Grant gives an entitlement for free. Safe to retry with the same idempotency key.
 func (s *CustomersService) Grant(ctx context.Context, p GrantParams, opts ...RequestOption) (*GrantResult, error) {
 	var out GrantResult
 	err := s.c.do(ctx, call{method: http.MethodPost, path: "/customers/grant", body: p}, &out, opts)
+	return &out, err
+}
+
+// Grants lists everything a customer was given: grants (with their source and
+// status), comps, credit grants and credits that lapse.
+func (s *CustomersService) Grants(ctx context.Context, appUserID string, opts ...RequestOption) (*CustomerGrants, error) {
+	var out CustomerGrants
+	err := s.c.do(ctx, call{method: http.MethodGet, path: "/customers/grants", query: url.Values{"app_user_id": {appUserID}}}, &out, opts)
+	return &out, err
+}
+
+// GrantUpdateParams changes one manual or referral grant.
+type GrantUpdateParams struct {
+	GrantID string `json:"grant_uuid"`
+	// ExpiresAt sets a new end; a time in the past ends the grant now.
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+	// UntilRevoked removes the end. Not together with ExpiresAt.
+	UntilRevoked bool    `json:"until_revoked,omitempty"`
+	Note         *string `json:"note,omitempty"`
+}
+
+// UpdateGrant changes the end or the note of a manual or referral grant.
+// Grants from subscriptions, orders and comps answer CodeGrantNotEditable.
+func (s *CustomersService) UpdateGrant(ctx context.Context, p GrantUpdateParams, opts ...RequestOption) (*Grant, error) {
+	var out Grant
+	err := s.c.do(ctx, call{method: http.MethodPost, path: "/customers/grants/update", body: p}, &out, opts)
+	return &out, err
+}
+
+// RevokeGrant ends one manual or referral grant now. Revoked is false when it
+// already was.
+func (s *CustomersService) RevokeGrant(ctx context.Context, grantID, reason string, opts ...RequestOption) (*RevokedResult, error) {
+	body := map[string]any{"grant_uuid": grantID}
+	if reason != "" {
+		body["reason"] = reason
+	}
+	var out RevokedResult
+	err := s.c.do(ctx, call{method: http.MethodPost, path: "/customers/grants/revoke", body: body}, &out, opts)
+	return &out, err
+}
+
+// CompParams gives a catalogue product for free: all its feature entitlements,
+// and its credits each period like a subscription. No payment, no fee.
+type CompParams struct {
+	AppUserID string `json:"app_user_id"`
+	// Product is the product identifier. Product or PriceID is required.
+	Product string `json:"product,omitempty"`
+	// PriceID picks the billing interval for the credit refills.
+	PriceID  string     `json:"price_uuid,omitempty"`
+	StartsAt *time.Time `json:"starts_at,omitempty"` // nil = now
+	// ExpiresAt or Days ends the comp; neither = until revoked.
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+	Days      *int32     `json:"days,omitempty"`
+	Note      string     `json:"note,omitempty"`
+}
+
+// CreateComp gives a product for free. Safe to retry with the same idempotency key.
+func (s *CustomersService) CreateComp(ctx context.Context, p CompParams, opts ...RequestOption) (*Comp, error) {
+	var out Comp
+	err := s.c.do(ctx, call{method: http.MethodPost, path: "/customers/comps/create", body: p}, &out, opts)
+	return &out, err
+}
+
+// CompUpdateParams changes a comp and all its grants.
+type CompUpdateParams struct {
+	CompID string `json:"comp_uuid"`
+	// ExpiresAt sets a new end; a time in the past ends the comp now.
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+	// UntilRevoked removes the end. Not together with ExpiresAt.
+	UntilRevoked bool    `json:"until_revoked,omitempty"`
+	Note         *string `json:"note,omitempty"`
+}
+
+// UpdateComp changes the end or the note of a comp.
+func (s *CustomersService) UpdateComp(ctx context.Context, p CompUpdateParams, opts ...RequestOption) (*Comp, error) {
+	var out Comp
+	err := s.c.do(ctx, call{method: http.MethodPost, path: "/customers/comps/update", body: p}, &out, opts)
+	return &out, err
+}
+
+// RevokeComp ends all grants of a comp now and stops its refills. Credits
+// already booked stay.
+func (s *CustomersService) RevokeComp(ctx context.Context, compID, reason string, opts ...RequestOption) (*RevokedResult, error) {
+	body := map[string]any{"comp_uuid": compID}
+	if reason != "" {
+		body["reason"] = reason
+	}
+	var out RevokedResult
+	err := s.c.do(ctx, call{method: http.MethodPost, path: "/customers/comps/revoke", body: body}, &out, opts)
 	return &out, err
 }
 
@@ -156,6 +250,9 @@ type CreditParams struct {
 	// Key makes the booking count once, e.g. the id of the generated image. Required.
 	Key  string `json:"idempotency_key_body"`
 	Note string `json:"note,omitempty"`
+	// ExpiresAt lets added credits lapse: what is not spent by then expires.
+	// Only for a positive Delta.
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 }
 
 // Adjust books a delta. Consuming more than the balance fails with ErrInsufficientCredits.
@@ -173,6 +270,66 @@ func (s *CreditsService) Consume(ctx context.Context, appUserID, entitlement str
 // Add books amount credits (a positive number), e.g. a bonus or a support credit.
 func (s *CreditsService) Add(ctx context.Context, appUserID, entitlement string, amount int64, key, note string, opts ...RequestOption) (*CreditBalance, error) {
 	return s.Adjust(ctx, CreditParams{AppUserID: appUserID, Entitlement: entitlement, Delta: abs(amount), Key: key, Note: note}, opts...)
+}
+
+// CreditGrantParams books credits automatically: once or every period.
+type CreditGrantParams struct {
+	AppUserID   string `json:"app_user_id"`
+	Entitlement string `json:"entitlement"` // a credit entitlement
+	Amount      int64  `json:"amount"`      // 1 to 10^12
+	// Interval is how often it books; empty = once.
+	Interval CreditGrantInterval `json:"interval,omitempty"`
+	// Mode adds Amount each period (default) or tops the balance up to Amount.
+	Mode     CreditGrantMode `json:"mode,omitempty"`
+	StartsAt *time.Time      `json:"starts_at,omitempty"` // nil = now
+	EndsAt   *time.Time      `json:"ends_at,omitempty"`   // nil = until revoked
+	// ExpiresAfter lets each booking lapse: "period" (end of its period) or a
+	// length like "30d", "2w", "3m", "1y". Or use ExpiresAt for one fixed time.
+	ExpiresAfter string     `json:"expires_after,omitempty"`
+	ExpiresAt    *time.Time `json:"expires_at,omitempty"`
+	Note         string     `json:"note,omitempty"`
+}
+
+// CreateGrant creates a credit grant. Safe to retry with the same idempotency key.
+func (s *CreditsService) CreateGrant(ctx context.Context, p CreditGrantParams, opts ...RequestOption) (*CreditGrant, error) {
+	var out CreditGrant
+	err := s.c.do(ctx, call{method: http.MethodPost, path: "/customers/credit_grants/create", body: p}, &out, opts)
+	return &out, err
+}
+
+// CreditGrantUpdateParams changes a credit grant from its next booking on.
+// Bookings already made keep their amount and expiry.
+type CreditGrantUpdateParams struct {
+	CreditGrantID string          `json:"credit_grant_uuid"`
+	Amount        *int64          `json:"amount,omitempty"`
+	Mode          CreditGrantMode `json:"mode,omitempty"`
+	// EndsAt stops bookings then; a time in the past stops them now.
+	EndsAt *time.Time `json:"ends_at,omitempty"`
+	// UntilRevoked removes the end. Not together with EndsAt.
+	UntilRevoked bool `json:"until_revoked,omitempty"`
+	// ExpiresAfter: "period", a length like "30d", or "none" to remove it.
+	ExpiresAfter string     `json:"expires_after,omitempty"`
+	ExpiresAt    *time.Time `json:"expires_at,omitempty"`
+	Note         *string    `json:"note,omitempty"`
+}
+
+// UpdateGrant changes a credit grant.
+func (s *CreditsService) UpdateGrant(ctx context.Context, p CreditGrantUpdateParams, opts ...RequestOption) (*CreditGrant, error) {
+	var out CreditGrant
+	err := s.c.do(ctx, call{method: http.MethodPost, path: "/customers/credit_grants/update", body: p}, &out, opts)
+	return &out, err
+}
+
+// RevokeGrant stops further bookings of a credit grant. Credits already booked
+// stay and lapse as booked.
+func (s *CreditsService) RevokeGrant(ctx context.Context, creditGrantID, reason string, opts ...RequestOption) (*RevokedResult, error) {
+	body := map[string]any{"credit_grant_uuid": creditGrantID}
+	if reason != "" {
+		body["reason"] = reason
+	}
+	var out RevokedResult
+	err := s.c.do(ctx, call{method: http.MethodPost, path: "/customers/credit_grants/revoke", body: body}, &out, opts)
+	return &out, err
 }
 
 // Balance returns the current balance of one credit entitlement.

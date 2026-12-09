@@ -67,6 +67,15 @@ type Subscription struct {
 	EndedAt            *time.Time         `json:"ended_at"`
 	CancelReason       string             `json:"cancel_reason"`
 	ManagementURL      string             `json:"management_url,omitempty"`
+	// PendingPriceID is the price the subscription switches to at
+	// PendingChangeAt (the end of the period); PendingExternalProductID is the
+	// provider's id of it, also for store downgrades that are not in the catalog.
+	PendingPriceID           *string    `json:"pending_price_id,omitempty"`
+	PendingExternalProductID string     `json:"pending_external_product_id,omitempty"`
+	PendingChangeAt          *time.Time `json:"pending_change_at,omitempty"`
+	// ApprovalURL is set by a plan change the customer has to approve at the
+	// provider first (PayPal).
+	ApprovalURL string `json:"-"`
 }
 
 // OrderItem is one line of an order.
@@ -118,18 +127,94 @@ type CreditEntry struct {
 	Reason      string    `json:"reason"`
 	Note        string    `json:"note"`
 	CreatedAt   time.Time `json:"created_at"`
+	// ExpiresAt is when added credits lapse; ExpiredAt when they did.
+	ExpiresAt *time.Time `json:"expires_at,omitempty"`
+	ExpiredAt *time.Time `json:"expired_at,omitempty"`
+	// GrantID is the comp or credit grant that booked it (reason "grant").
+	GrantID *string `json:"grant_id,omitempty"`
 }
 
 // Grant is one reason a customer has an entitlement.
 type Grant struct {
-	ID           string     `json:"id"`
-	Entitlement  string     `json:"entitlement"`
+	ID          string `json:"id"`
+	Entitlement string `json:"entitlement"`
+	// Source is subscription, order, manual, referral or comp.
 	Source       string     `json:"source"`
+	CompID       string     `json:"comp_id,omitempty"` // for source comp
 	StartsAt     time.Time  `json:"starts_at"`
 	ExpiresAt    *time.Time `json:"expires_at"`
 	RevokedAt    *time.Time `json:"revoked_at"`
 	RevokeReason string     `json:"revoke_reason"`
 	Note         string     `json:"note"`
+	// Status is scheduled, active, expired or revoked.
+	Status string `json:"status"`
+	// Editable is true for manual and referral grants (UpdateGrant, RevokeGrant).
+	Editable bool `json:"editable"`
+}
+
+// Comp is a product given for free.
+type Comp struct {
+	ID            string     `json:"id"`
+	Product       string     `json:"product"`
+	ProductName   string     `json:"product_name"`
+	PriceID       *string    `json:"price_id"`
+	Interval      string     `json:"interval"`
+	IntervalCount int32      `json:"interval_count"`
+	StartsAt      time.Time  `json:"starts_at"`
+	ExpiresAt     *time.Time `json:"expires_at"`
+	RevokedAt     *time.Time `json:"revoked_at"`
+	RevokeReason  string     `json:"revoke_reason"`
+	Note          string     `json:"note"`
+	// Status is scheduled, active, expired or revoked.
+	Status       string     `json:"status"`
+	NextRefillAt *time.Time `json:"next_refill_at"`
+	CreatedAt    time.Time  `json:"created_at"`
+}
+
+// CreditGrant books credits once or every period.
+type CreditGrant struct {
+	ID           string              `json:"id"`
+	Entitlement  string              `json:"entitlement"`
+	Amount       int64               `json:"amount"`
+	Interval     CreditGrantInterval `json:"interval"`
+	Mode         CreditGrantMode     `json:"mode"`
+	StartsAt     time.Time           `json:"starts_at"`
+	EndsAt       *time.Time          `json:"ends_at"`
+	ExpiresAfter string              `json:"expires_after"`
+	ExpiresAt    *time.Time          `json:"expires_at"`
+	RevokedAt    *time.Time          `json:"revoked_at"`
+	RevokeReason string              `json:"revoke_reason"`
+	Note         string              `json:"note"`
+	// Status is scheduled, active, ended or revoked.
+	Status        string     `json:"status"`
+	NextBookingAt *time.Time `json:"next_booking_at"`
+	PeriodsBooked int64      `json:"periods_booked"`
+	CreatedAt     time.Time  `json:"created_at"`
+}
+
+// ExpiringCredit is a booking of credits that lapses, with what is left of it.
+type ExpiringCredit struct {
+	Entitlement string    `json:"entitlement"`
+	Amount      int64     `json:"amount"`
+	ExpiresAt   time.Time `json:"expires_at"`
+	LotID       string    `json:"lot_id"`
+}
+
+// CustomerGrants is everything a customer was given.
+type CustomerGrants struct {
+	Customer        CustomerRef      `json:"customer"`
+	Grants          []Grant          `json:"grants"`
+	Comps           []Comp           `json:"comps"`
+	CreditGrants    []CreditGrant    `json:"credit_grants"`
+	ExpiringCredits []ExpiringCredit `json:"expiring_credits"`
+}
+
+// RevokedResult answers a revoke of one grant, comp or credit grant. Revoked
+// is false when it already was revoked.
+type RevokedResult struct {
+	ID          string `json:"id"`
+	Entitlement string `json:"entitlement,omitempty"` // not for comps
+	Revoked     bool   `json:"revoked"`
 }
 
 // CustomerInfo is everything about one customer: the one call most integrations need.
@@ -142,6 +227,9 @@ type CustomerInfo struct {
 	Transactions     []Transaction          `json:"transactions,omitempty"`
 	CreditLedger     []CreditEntry          `json:"credit_ledger,omitempty"`
 	Grants           []Grant                `json:"grants,omitempty"`
+	Comps            []Comp                 `json:"comps,omitempty"`
+	CreditGrants     []CreditGrant          `json:"credit_grants,omitempty"`
+	ExpiringCredits  []ExpiringCredit       `json:"expiring_credits,omitempty"`
 	Aliases          json.RawMessage        `json:"aliases,omitempty"`
 	ProviderAccounts json.RawMessage        `json:"provider_accounts,omitempty"`
 	GeneratedAt      time.Time              `json:"generated_at"`
@@ -177,7 +265,9 @@ type Session struct {
 type GrantResult struct {
 	ID          string     `json:"id"`
 	Entitlement string     `json:"entitlement"`
+	StartsAt    time.Time  `json:"starts_at"`
 	ExpiresAt   *time.Time `json:"expires_at"`
+	Status      string     `json:"status"` // scheduled or active
 }
 
 // RevokeResult says how many manual grants ended.
@@ -225,6 +315,7 @@ type Checkout struct {
 // SubscriptionResult wraps the subscription after an action.
 type SubscriptionResult struct {
 	Subscription Subscription `json:"subscription"`
+	ApprovalURL  string       `json:"approval_url,omitempty"`
 }
 
 // ManageLink leads the customer to where their subscription is managed.
@@ -239,6 +330,9 @@ type ManageLink struct {
 	// (BGB 312k) or withdraws (BGB 356a) with one click, without typing a name.
 	CancelURL   string `json:"cancel_url,omitempty"`
 	WithdrawURL string `json:"withdraw_url,omitempty"`
+	// ChangeURL opens a page where the customer picks a cheaper plan from the
+	// end of the period on (Stripe, Mollie).
+	ChangeURL string `json:"change_url,omitempty"`
 }
 
 // Refund is the outcome of a refund.
@@ -490,6 +584,8 @@ type DiscountListItem struct {
 	CreatedAt         time.Time        `json:"created_at"`
 	ProductIdentifier *string          `json:"product_identifier"`
 	Sync              json.RawMessage  `json:"sync"`
+	MaxPerCustomer    *int32           `json:"max_per_customer"`
+	FirstPurchaseOnly bool             `json:"first_purchase_only"`
 }
 
 // EndpointListItem is a webhook endpoint, without its secret.

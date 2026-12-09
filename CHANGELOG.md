@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+- Grant periods: `GrantParams.StartsAt` (scheduled grants) and `ExpiresAt`; `GrantResult` carries `StartsAt` and `Status`.
+- `Customers.Grants` lists grants, comps, credit grants and expiring credits; `Customers.UpdateGrant` / `RevokeGrant` change or end one manual or referral grant.
+- Comps (a product for free, credits refilled each period): `Customers.CreateComp`, `UpdateComp`, `RevokeComp`.
+- Credit grants (credits once or every day, week, month or year; `add` or `top_up`; optional lapse): `Credits.CreateGrant`, `UpdateGrant`, `RevokeGrant`.
+- Credits that lapse: `CreditParams.ExpiresAt`; `CustomerInfo` gains `Comps`, `CreditGrants`, `ExpiringCredits`; ledger entries `ExpiresAt`, `ExpiredAt`, `GrantID`; grants `Status`, `Editable`, `CompID`.
+- Event type `credits.expired` (`EventCreditsExpired`, with `LotID`); `credits.granted` from comps and credit grants carries `GrantID` and `ExpiresAt`.
+- Error codes `CodeGrantNotEditable`, `CodeInvalidPeriod`, `CodeInvalidExpiry`.
+- `Subscriptions.ChangeAtPeriodEnd`: a plan change (downgrade) that waits for the end of the paid period; `Subscription.PendingPriceID`, `PendingExternalProductID`, `PendingChangeAt`; `ApprovalURL` after a PayPal plan change.
+- `DiscountParams.MaxPerCustomer` and `FirstPurchaseOnly`; `ManageLink.ChangeURL`.
+- Event types `subscription.change_scheduled` and `subscription.change_canceled`.
+- `PriceMigrationResult.SkippedReasons` / `PriceMigration.SkippedReasons`: subscriptions with a scheduled plan change are skipped (`change_scheduled`).
+- `409 change_scheduled` from `Pause` and `Extend` while a plan change waits for the period end.
+
 ## 0.1.0 (2026-11-26)
 
 First release.

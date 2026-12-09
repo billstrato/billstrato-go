@@ -221,6 +221,11 @@ type DiscountParams struct {
 	ProductIdentifier string           `json:"product_identifier,omitempty"`
 	MaxRedemptions    *int32           `json:"max_redemptions,omitempty"`
 	ExpiresAt         *time.Time       `json:"expires_at,omitempty"`
+	// MaxPerCustomer limits how often one customer uses the code; open
+	// checkouts count until they expire.
+	MaxPerCustomer *int32 `json:"max_per_customer,omitempty"`
+	// FirstPurchaseOnly keeps the code for customers who never paid.
+	FirstPurchaseOnly bool `json:"first_purchase_only,omitempty"`
 }
 
 // Upsert creates or updates a promotion code and mirrors it to providers that support codes.

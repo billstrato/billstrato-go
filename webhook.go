@@ -55,6 +55,8 @@ const (
 	EventSubscriptionPaused           EventType = "subscription.paused"
 	EventSubscriptionResumed          EventType = "subscription.resumed"
 	EventSubscriptionProductChanged   EventType = "subscription.product_changed"
+	EventSubscriptionChangeScheduled  EventType = "subscription.change_scheduled"
+	EventSubscriptionChangeCanceled   EventType = "subscription.change_canceled"
 	EventSubscriptionReplaced         EventType = "subscription.replaced"
 	EventSubscriptionDuplicate        EventType = "subscription.duplicate"
 	EventSubscriptionExpired          EventType = "subscription.expired"
@@ -90,6 +92,7 @@ const (
 	EventCreditsGranted               EventType = "credits.granted"
 	EventCreditsConsumed              EventType = "credits.consumed"
 	EventCreditsDeducted              EventType = "credits.deducted"
+	EventCreditsExpired               EventType = "credits.expired"
 	EventCheckoutCompleted            EventType = "checkout.completed"
 	EventCheckoutProcessing           EventType = "checkout.processing"
 	EventCheckoutExpired              EventType = "checkout.expired"
@@ -146,7 +149,9 @@ type EventCheckout struct {
 //   - subscription.*: Customer, Subscription (and Existing for subscription.duplicate)
 //   - order.*: Customer, Order
 //   - payment.*, refund.*, chargeback*: Customer, Transaction
-//   - credits.*: Customer, Entitlement, Delta, Balance, Reason
+//   - credits.*: Customer, Entitlement, Delta, Balance, Reason; GrantID and ExpiresAt
+//     when a comp or credit grant booked them (reason "grant")
+//   - credits.expired: Customer, Entitlement, Delta (negative), Balance, Reason "expired", LotID
 //   - checkout.*: Customer, Checkout
 //   - subscription.action_required: Customer, Subscription, InvoiceID, HostedInvoiceURL, AmountMinor, Currency
 //   - subscription.trial_ending: Customer, Subscription, TrialEnd
@@ -171,6 +176,9 @@ type EventData struct {
 	Delta        int64             `json:"delta,omitempty"`
 	Balance      int64             `json:"balance,omitempty"`
 	Reason       string            `json:"reason,omitempty"`
+	GrantID      string            `json:"grant_id,omitempty"`
+	LotID        string            `json:"lot_id,omitempty"`
+	ExpiresAt    *time.Time        `json:"expires_at,omitempty"`
 	Hint         string            `json:"hint,omitempty"`
 
 	// ProductRaw is an object in product.entitlements_changed and the identifier

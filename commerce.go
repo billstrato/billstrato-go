@@ -63,6 +63,7 @@ func (s *SubscriptionsService) action(ctx context.Context, path string, body map
 	if err := s.c.do(ctx, call{method: http.MethodPost, path: path, body: body, unsafe: unsafe}, &out, opts); err != nil {
 		return nil, err
 	}
+	out.Subscription.ApprovalURL = out.ApprovalURL
 	return &out.Subscription, nil
 }
 
@@ -104,6 +105,17 @@ func (s *SubscriptionsService) Change(ctx context.Context, subscriptionID, price
 	if proration != "" {
 		body["proration"] = proration
 	}
+	return s.action(ctx, "/subscriptions/change", body, false, opts)
+}
+
+// ChangeAtPeriodEnd moves a subscription to another price when the paid
+// period ends, typically a downgrade: nothing is charged or credited now.
+// Until then the subscription shows PendingPriceID and PendingChangeAt.
+// Passing the current price drops a scheduled change. Mollie switches at the
+// next payment anyway; PayPal needs the customer's consent (ApprovalURL); the
+// stores refuse, their customers change plans in the app.
+func (s *SubscriptionsService) ChangeAtPeriodEnd(ctx context.Context, subscriptionID, priceID string, opts ...RequestOption) (*Subscription, error) {
+	body := map[string]any{"subscription_uuid": subscriptionID, "price_uuid": priceID, "effective": EffectivePeriodEnd}
 	return s.action(ctx, "/subscriptions/change", body, false, opts)
 }
 
