@@ -32,7 +32,7 @@ import (
 )
 
 // Version of this library.
-const Version = "0.1.0"
+const Version = "0.1.1"
 
 // DefaultBaseURL is the production API. Sandbox and production share it: the key decides.
 const DefaultBaseURL = "https://api.billstrato.com/api/v1"

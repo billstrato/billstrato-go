@@ -25,6 +25,9 @@ type Customer struct {
 	FirstSeenAt  time.Time       `json:"first_seen_at"`
 	LastSeenAt   time.Time       `json:"last_seen_at"`
 	ErasedAt     *time.Time      `json:"erased_at,omitempty"`
+	// BillingCountry and TaxID are what the buyer entered at a checkout.
+	BillingCountry string `json:"billing_country,omitempty"`
+	TaxID          string `json:"tax_id,omitempty"`
 }
 
 // Entitlement is something the customer may use right now.
@@ -118,6 +121,11 @@ type Transaction struct {
 	OccurredAt     time.Time `json:"occurred_at"`
 	SubscriptionID *string   `json:"subscription_id"`
 	OrderID        *string   `json:"order_id"`
+	// ReceiptURL, InvoiceURL and InvoicePDF are the provider's documents for the
+	// buyer, empty when it has none (see "Invoices and receipts" in the docs).
+	ReceiptURL string `json:"receipt_url,omitempty"`
+	InvoiceURL string `json:"invoice_url,omitempty"`
+	InvoicePDF string `json:"invoice_pdf,omitempty"`
 }
 
 // CreditEntry is one booking on a credit balance.
@@ -232,7 +240,23 @@ type CustomerInfo struct {
 	ExpiringCredits  []ExpiringCredit       `json:"expiring_credits,omitempty"`
 	Aliases          json.RawMessage        `json:"aliases,omitempty"`
 	ProviderAccounts json.RawMessage        `json:"provider_accounts,omitempty"`
-	GeneratedAt      time.Time              `json:"generated_at"`
+	// Receipts are the charges that have a receipt or an invoice.
+	Receipts    []Receipt `json:"receipts,omitempty"`
+	GeneratedAt time.Time `json:"generated_at"`
+}
+
+// Receipt links the provider's documents of one charge, for a "Download
+// invoice" button. A link the provider does not have is empty.
+type Receipt struct {
+	ID          string    `json:"id"`
+	Provider    Provider  `json:"provider"`
+	AmountMinor int64     `json:"amount_minor"`
+	Currency    string    `json:"currency"`
+	Status      string    `json:"status"`
+	OccurredAt  time.Time `json:"occurred_at"`
+	ReceiptURL  string    `json:"receipt_url"`
+	InvoiceURL  string    `json:"invoice_url"`
+	InvoicePDF  string    `json:"invoice_pdf"`
 }
 
 // HasEntitlement reports whether the customer may use this entitlement now.
@@ -291,10 +315,19 @@ type AliasResult struct {
 
 // EraseResult reports a GDPR erasure.
 type EraseResult struct {
-	Erased          bool     `json:"erased"`
-	CustomerID      string   `json:"customer_id"`
-	RenewalsStopped []string `json:"renewals_stopped,omitempty"`
-	StillRenewing   []string `json:"still_renewing,omitempty"`
+	Erased     bool   `json:"erased"`
+	CustomerID string `json:"customer_id"`
+	// RenewalsStopped are the subscriptions that no longer renew.
+	RenewalsStopped []ErasedSubscription `json:"renewals_stopped,omitempty"`
+	// StillRenewing are subscriptions only the buyer can end, such as App Store
+	// ones after a forced erasure. Tell the customer.
+	StillRenewing []ErasedSubscription `json:"still_renewing,omitempty"`
+}
+
+// ErasedSubscription names a subscription of an erased customer.
+type ErasedSubscription struct {
+	ID       string   `json:"id"`
+	Provider Provider `json:"provider"`
 }
 
 // Checkout is a hosted payment page at the provider.
@@ -310,12 +343,18 @@ type Checkout struct {
 	ExpiresAt     time.Time `json:"expires_at"`
 	// Reused is true when an identical open checkout was returned instead of a new one.
 	Reused bool `json:"reused,omitempty"`
+	// TaxMinor is the VAT in TotalMinor, TaxBehavior inclusive or exclusive.
+	// Both are missing on a reused checkout.
+	TaxMinor    int64  `json:"tax_minor,omitempty"`
+	TaxBehavior string `json:"tax_behavior,omitempty"`
 }
 
 // SubscriptionResult wraps the subscription after an action.
 type SubscriptionResult struct {
 	Subscription Subscription `json:"subscription"`
 	ApprovalURL  string       `json:"approval_url,omitempty"`
+	// Simulated is true when the sandbox played the action without a provider.
+	Simulated bool `json:"simulated,omitempty"`
 }
 
 // ManageLink leads the customer to where their subscription is managed.

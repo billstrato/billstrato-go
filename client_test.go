@@ -281,3 +281,46 @@ func TestAllWalksEveryPage(t *testing.T) {
 		t.Fatalf("%d %+v", n, f.reqs)
 	}
 }
+
+// The API answers objects, not ids: {"id", "provider"}.
+func TestEraseNamesSubscriptions(t *testing.T) {
+	f, c := newFake(t, answer{200, nil, `{"result":{"erased":true,"customer_id":"c1","renewals_stopped":[{"id":"s1","provider":"stripe"}],"still_renewing":[{"id":"s2","provider":"app_store"}]}}`},
+		answer{200, nil, `{"result":{"erased":true,"customer_id":"c1"}}`})
+	r, err := c.Customers.Erase(context.Background(), "u", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !r.Erased || len(r.RenewalsStopped) != 1 || r.RenewalsStopped[0] != (ErasedSubscription{"s1", ProviderStripe}) || len(r.StillRenewing) != 1 || r.StillRenewing[0].Provider != ProviderAppStore {
+		t.Fatalf("%+v", r)
+	}
+	if f.reqs[0].body["force"] != true {
+		t.Fatalf("%+v", f.reqs[0].body)
+	}
+	if r, err = c.Customers.Erase(context.Background(), "u", false); err != nil || !r.Erased || r.RenewalsStopped != nil {
+		t.Fatalf("an erased customer answers without lists: %+v %v", r, err)
+	}
+}
+
+func TestInfoCarriesReceipts(t *testing.T) {
+	links := `"receipt_url":"https://pay.example/r","invoice_url":"https://pay.example/i","invoice_pdf":""`
+	_, c := newFake(t, answer{200, nil, `{"result":{"customer":{"id":"c1","billing_country":"DE","tax_id":"DE123"},"transactions":[{"id":"t1","kind":"charge",` + links + `}],"receipts":[{"id":"t1","provider":"stripe","amount_minor":999,"currency":"EUR","status":"succeeded","occurred_at":"2026-12-01T10:00:00Z",` + links + `}]}}`})
+	info, err := c.Customers.Info(context.Background(), "u")
+	if err != nil {
+		t.Fatal(err)
+	}
+	tx, rc := info.Transactions[0], info.Receipts[0]
+	if tx.ReceiptURL != "https://pay.example/r" || tx.InvoiceURL != "https://pay.example/i" || tx.InvoicePDF != "" || rc.InvoiceURL != tx.InvoiceURL || rc.AmountMinor != 999 {
+		t.Fatalf("%+v %+v", tx, rc)
+	}
+	if info.Customer.BillingCountry != "DE" || info.Customer.TaxID != "DE123" {
+		t.Fatalf("%+v", info.Customer)
+	}
+}
+
+func TestCodeWithAnotherValueIsRefused(t *testing.T) {
+	_, c := newFake(t, answer{409, nil, `{"error":"The code X already exists","error_code":"billstrato.discount_value_fixed"}`})
+	_, err := c.Catalog.Discounts.Upsert(context.Background(), DiscountParams{Code: "X", Name: "X", DiscountType: DiscountPercentage, PercentBps: Int32(1000)})
+	if !IsCode(err, CodeDiscountValueFixed) {
+		t.Fatal(err)
+	}
+}

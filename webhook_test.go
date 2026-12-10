@@ -131,3 +131,11 @@ func TestNewEventShapesDecode(t *testing.T) {
 		}
 	}
 }
+
+func TestPaymentEventCarriesDocuments(t *testing.T) {
+	e := Event{Type: EventPaymentSucceeded, Data: []byte(`{"transaction":{"id":"t1","receipt_url":"https://pay.example/r","invoice_url":"","invoice_pdf":"https://pay.example/i.pdf"}}`)}
+	d, err := e.Decode()
+	if err != nil || d.Transaction.ReceiptURL != "https://pay.example/r" || d.Transaction.InvoicePDF != "https://pay.example/i.pdf" {
+		t.Fatalf("%+v %v", d.Transaction, err)
+	}
+}

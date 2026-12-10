@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 (2026-12-10)
+
+- **Fixed:** `Customers.Erase` failed with `billstrato.unreadable_answer` whenever a renewal was stopped, although the customer was erased. `EraseResult.RenewalsStopped` and `StillRenewing` are `[]ErasedSubscription` (`ID`, `Provider`) now, as the API answers.
+- `ReceiptURL`, `InvoiceURL` and `InvoicePDF` on `Transaction` and `EventTransaction`; `CustomerInfo.Receipts`; `Customer.BillingCountry` and `TaxID`; `Checkout.TaxMinor` and `TaxBehavior`; `SubscriptionResult.Simulated`.
+- `CodeDiscountValueFixed`: the API refuses an upsert that would change what a known promotion code is worth.
+
 ## 0.1.0 (2026-11-26)
 
 First release.

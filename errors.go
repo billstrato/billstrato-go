@@ -89,6 +89,7 @@ const (
 	CodeProviderNotConnected    = "billstrato.provider_not_connected"
 	CodeProviderCannot          = "billstrato.provider_cannot"
 	CodeDiscountNotValid        = "billstrato.discount_not_valid"
+	CodeDiscountValueFixed      = "billstrato.discount_value_fixed" // the value of a code cannot change: create a new code
 	CodeActiveStoreSubscription = "billstrato.active_store_subscription"
 	CodeSandboxCustomerLimit    = "billstrato.sandbox_customer_limit"
 	CodeIdempotencyKeyReused    = "billstrato.idempotency_key_reused"

@@ -131,6 +131,11 @@ type EventTransaction struct {
 	SubscriptionID *string   `json:"subscription_id"`
 	OrderID        *string   `json:"order_id"`
 	OccurredAt     time.Time `json:"occurred_at"`
+	// ReceiptURL, InvoiceURL and InvoicePDF are the provider's documents for the
+	// buyer, empty when it has none (see "Invoices and receipts" in the docs).
+	ReceiptURL string `json:"receipt_url,omitempty"`
+	InvoiceURL string `json:"invoice_url,omitempty"`
+	InvoicePDF string `json:"invoice_pdf,omitempty"`
 }
 
 // EventCheckout is the checkout in checkout events.
