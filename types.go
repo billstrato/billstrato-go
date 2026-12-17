@@ -490,6 +490,8 @@ type ProductResult struct {
 	ID         string  `json:"id"`
 	Identifier string  `json:"identifier"`
 	Prices     []Price `json:"prices"`
+	// RequiresEntitlement is the entitlement a buyer must hold, empty if everybody may buy.
+	RequiresEntitlement string `json:"requires_entitlement"`
 }
 
 // EntitlementResult is the answer to an entitlement upsert.
@@ -554,6 +556,8 @@ type ProductListItem struct {
 	CreatedAt    time.Time            `json:"created_at"`
 	Entitlements []ProductEntitlement `json:"entitlements"`
 	Prices       []PriceListItem      `json:"prices"`
+	// RequiresEntitlement is the entitlement a buyer must hold, empty if everybody may buy.
+	RequiresEntitlement string `json:"requires_entitlement"`
 }
 
 // PriceListItem is a price with its state at every provider.
@@ -851,6 +855,32 @@ type ProviderRevenue struct {
 	Currency     string   `json:"currency"`
 	AmountMinor  int64    `json:"amount_minor"`
 	Transactions int64    `json:"transactions"`
+}
+
+// PaymentMethodRevenue is what buyers paid with one method in one currency.
+type PaymentMethodRevenue struct {
+	PaymentMethod string `json:"payment_method"` // empty if the provider named none
+	Currency      string `json:"currency"`
+	AmountMinor   int64  `json:"amount_minor"`
+	Payments      int64  `json:"payments"`
+}
+
+// TopProduct is one of the five products with the highest net revenue per currency.
+type TopProduct struct {
+	ProductName string `json:"product_name"` // empty for purchases no product is mapped to
+	Currency    string `json:"currency"`
+	AmountMinor int64  `json:"amount_minor"`
+	Payments    int64  `json:"payments"`
+}
+
+// TopCustomer is one of the five customers with the highest net revenue per currency.
+type TopCustomer struct {
+	AppUserID   string `json:"app_user_id"`
+	Email       string `json:"email"`
+	Currency    string `json:"currency"`
+	AmountMinor int64  `json:"amount_minor"`
+	Payments    int64  `json:"payments"`
+	Providers   string `json:"providers"` // comma separated
 }
 
 // AttributionResult tells whether a referral was recorded.

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.2 (2026-12-17)
+
+- `CreditsResetPlan`: a refill takes back only what is left of the plan's own credits; top-ups the customer bought stay. `CreditsReset` still clears the whole balance.
+- `Analytics.PaymentMethods`, `Analytics.TopProducts` and `Analytics.TopCustomers`.
+- Products for some customers only, e.g. credit top-ups for Pro: `ProductParams.RequiresEntitlement` (nil keeps the rule, `String("")` removes it), also on `ProductResult` and `ProductListItem`. Anyone else gets `ErrEntitlementRequiredToBuy` (409) at the checkout.
+
 ## 0.1.1 (2026-12-10)
 
 - **Fixed:** `Customers.Erase` failed with `billstrato.unreadable_answer` whenever a renewal was stopped, although the customer was erased. `EraseResult.RenewalsStopped` and `StillRenewing` are `[]ErasedSubscription` (`ID`, `Provider`) now, as the API answers.

@@ -147,6 +147,15 @@ func TestIntegrationContract(t *testing.T) {
 	}
 	info, err := c.Customers.Info(ctx, user)
 	same("customers info", info, err)
+	methods, err := c.Analytics.PaymentMethods(ctx, 30)
+	same("payment methods", methods, err)
+	best, err := c.Analytics.TopProducts(ctx, 30)
+	same("top products", best, err)
+	people, err := c.Analytics.TopCustomers(ctx, 30)
+	same("top customers", people, err)
+	if len(methods) == 0 || len(best) == 0 || len(people) == 0 {
+		t.Errorf("no revenue reported: %v %v %v", methods, best, people)
+	}
 	if len(info.Subscriptions) != 1 || len(info.Transactions) == 0 {
 		t.Fatalf("%+v", info)
 	}

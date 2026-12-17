@@ -147,6 +147,9 @@ func TestEveryRouteIsCoveredAndEveryFieldExists(t *testing.T) {
 		func() { _, _ = c.Analytics.Series(ctx, 30) },
 		func() { _, _ = c.Analytics.Subscriptions(ctx, 30) },
 		func() { _, _ = c.Analytics.Providers(ctx, 30) },
+		func() { _, _ = c.Analytics.PaymentMethods(ctx, 30) },
+		func() { _, _ = c.Analytics.TopProducts(ctx, 30) },
+		func() { _, _ = c.Analytics.TopCustomers(ctx, 30) },
 		func() { _, _ = c.Analytics.Usage(ctx) },
 		func() {
 			_ = c.Referrals.Configure(ctx, ReferralProgramParams{Enabled: true, Entitlement: "e", ReferrerCredits: Int64(1), RefereeCredits: Int64(1), ReferrerDays: Int32(1), RefereeDays: Int32(1), MaxRewardsPerReferrer: Int32(1)})
@@ -165,7 +168,7 @@ func TestEveryRouteIsCoveredAndEveryFieldExists(t *testing.T) {
 		func() { _, _ = c.Providers.VerifyApp(ctx, ProviderAppStore, "com.example.app") },
 		func() { _, _ = c.Providers.SetForwarding(ctx, ProviderAppStore, "com.example.app", "https://x") },
 		func() {
-			_, _ = c.Catalog.Products.Upsert(ctx, ProductParams{Identifier: "p", Name: "n", Kind: KindSubscription, ExistingOwners: OwnersKeep, Notify: true, RemoveFromLifetime: true})
+			_, _ = c.Catalog.Products.Upsert(ctx, ProductParams{Identifier: "p", Name: "n", Kind: KindSubscription, ExistingOwners: OwnersKeep, Notify: true, RemoveFromLifetime: true, RequiresEntitlement: String("pro")})
 		},
 		func() { _, _ = c.Catalog.Products.Owners(ctx, "p") },
 		func() {

@@ -177,6 +177,28 @@ func (s *AnalyticsService) Providers(ctx context.Context, lastDays int, opts ...
 	return out, err
 }
 
+// PaymentMethods returns what buyers paid with: charges per method and currency.
+func (s *AnalyticsService) PaymentMethods(ctx context.Context, lastDays int, opts ...RequestOption) ([]PaymentMethodRevenue, error) {
+	var out []PaymentMethodRevenue
+	err := s.c.do(ctx, call{method: http.MethodGet, path: "/console_analytics/payment_methods", query: days(lastDays)}, &out, opts)
+	return out, err
+}
+
+// TopProducts returns the five products with the highest net revenue per currency.
+func (s *AnalyticsService) TopProducts(ctx context.Context, lastDays int, opts ...RequestOption) ([]TopProduct, error) {
+	var out []TopProduct
+	err := s.c.do(ctx, call{method: http.MethodGet, path: "/console_analytics/top_products", query: days(lastDays)}, &out, opts)
+	return out, err
+}
+
+// TopCustomers returns the five customers with the highest net revenue per
+// currency. It names people, so the key must be allowed to read payments.
+func (s *AnalyticsService) TopCustomers(ctx context.Context, lastDays int, opts ...RequestOption) ([]TopCustomer, error) {
+	var out []TopCustomer
+	err := s.c.do(ctx, call{method: http.MethodGet, path: "/console_commerce/top_customers", query: days(lastDays)}, &out, opts)
+	return out, err
+}
+
 // Usage returns tracked production revenue and the Billstrato fee per month.
 func (s *AnalyticsService) Usage(ctx context.Context, opts ...RequestOption) (json.RawMessage, error) {
 	var out json.RawMessage

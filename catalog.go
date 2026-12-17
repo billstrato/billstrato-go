@@ -98,6 +98,11 @@ type ProductParams struct {
 	Notify bool `json:"notify,omitempty"`
 	// RemoveFromLifetime also takes removed entitlements from one-time buyers. Off by default.
 	RemoveFromLifetime bool `json:"remove_from_lifetime,omitempty"`
+	// RequiresEntitlement lets only customers who hold this entitlement buy the
+	// product, e.g. String("pro") for a credit top-up; others get
+	// ErrEntitlementRequiredToBuy at the checkout. nil keeps the current rule,
+	// String("") removes it.
+	RequiresEntitlement *string `json:"requires_entitlement,omitempty"`
 }
 
 // Upsert creates or updates a product and mirrors it to every connected provider.

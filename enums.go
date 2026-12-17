@@ -149,6 +149,7 @@ const (
 type CreditPolicy string
 
 const (
-	CreditsAccumulate CreditPolicy = "accumulate"
-	CreditsReset      CreditPolicy = "reset"
+	CreditsAccumulate CreditPolicy = "accumulate" // a refill adds to the balance (default)
+	CreditsReset      CreditPolicy = "reset"      // a refill starts from zero, bought top-ups included
+	CreditsResetPlan  CreditPolicy = "reset_plan" // a refill takes back only what is left of the plan's own credits
 )

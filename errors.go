@@ -76,39 +76,41 @@ const (
 // Codes the API uses often. The list is not complete: compare Code with any
 // value from the API reference.
 const (
-	CodeInvalidRequest          = "invalid_request"
-	CodeUnauthorized            = "invalid_authorization_header"
-	CodeKeyScope                = "billstrato.key_scope"
-	CodeDpaRequired             = "billstrato.dpa_required"
-	CodeBillingRequired         = "billstrato.billing_required"
-	CodeCustomerNotFound        = "billstrato.customer_not_found"
-	CodeInsufficientCredits     = "billstrato.insufficient_credits"
-	CodeAlreadySubscribed       = "billstrato.already_subscribed"
-	CodeAlreadyOwned            = "billstrato.already_owned"
-	CodeNoProvider              = "billstrato.no_provider"
-	CodeProviderNotConnected    = "billstrato.provider_not_connected"
-	CodeProviderCannot          = "billstrato.provider_cannot"
-	CodeDiscountNotValid        = "billstrato.discount_not_valid"
-	CodeDiscountValueFixed      = "billstrato.discount_value_fixed" // the value of a code cannot change: create a new code
-	CodeActiveStoreSubscription = "billstrato.active_store_subscription"
-	CodeSandboxCustomerLimit    = "billstrato.sandbox_customer_limit"
-	CodeIdempotencyKeyReused    = "billstrato.idempotency_key_reused"
-	CodeRequestInProgress       = "billstrato.request_in_progress"
-	CodeGrantNotEditable        = "billstrato.grant_not_editable"
-	CodeInvalidPeriod           = "billstrato.invalid_period"
-	CodeInvalidExpiry           = "billstrato.invalid_expiry"
+	CodeInvalidRequest           = "invalid_request"
+	CodeUnauthorized             = "invalid_authorization_header"
+	CodeKeyScope                 = "billstrato.key_scope"
+	CodeDpaRequired              = "billstrato.dpa_required"
+	CodeBillingRequired          = "billstrato.billing_required"
+	CodeCustomerNotFound         = "billstrato.customer_not_found"
+	CodeInsufficientCredits      = "billstrato.insufficient_credits"
+	CodeAlreadySubscribed        = "billstrato.already_subscribed"
+	CodeAlreadyOwned             = "billstrato.already_owned"
+	CodeEntitlementRequiredToBuy = "billstrato.entitlement_required_to_buy" // the product is only for holders of an entitlement
+	CodeNoProvider               = "billstrato.no_provider"
+	CodeProviderNotConnected     = "billstrato.provider_not_connected"
+	CodeProviderCannot           = "billstrato.provider_cannot"
+	CodeDiscountNotValid         = "billstrato.discount_not_valid"
+	CodeDiscountValueFixed       = "billstrato.discount_value_fixed" // the value of a code cannot change: create a new code
+	CodeActiveStoreSubscription  = "billstrato.active_store_subscription"
+	CodeSandboxCustomerLimit     = "billstrato.sandbox_customer_limit"
+	CodeIdempotencyKeyReused     = "billstrato.idempotency_key_reused"
+	CodeRequestInProgress        = "billstrato.request_in_progress"
+	CodeGrantNotEditable         = "billstrato.grant_not_editable"
+	CodeInvalidPeriod            = "billstrato.invalid_period"
+	CodeInvalidExpiry            = "billstrato.invalid_expiry"
 )
 
 // Sentinel errors for errors.Is.
 var (
-	ErrInsufficientCredits     = &Error{Code: CodeInsufficientCredits}
-	ErrAlreadySubscribed       = &Error{Code: CodeAlreadySubscribed}
-	ErrAlreadyOwned            = &Error{Code: CodeAlreadyOwned}
-	ErrCustomerNotFound        = &Error{Code: CodeCustomerNotFound}
-	ErrNoProvider              = &Error{Code: CodeNoProvider}
-	ErrActiveStoreSubscription = &Error{Code: CodeActiveStoreSubscription}
-	ErrDpaRequired             = &Error{Code: CodeDpaRequired}
-	ErrBillingRequired         = &Error{Code: CodeBillingRequired}
+	ErrInsufficientCredits      = &Error{Code: CodeInsufficientCredits}
+	ErrAlreadySubscribed        = &Error{Code: CodeAlreadySubscribed}
+	ErrAlreadyOwned             = &Error{Code: CodeAlreadyOwned}
+	ErrEntitlementRequiredToBuy = &Error{Code: CodeEntitlementRequiredToBuy}
+	ErrCustomerNotFound         = &Error{Code: CodeCustomerNotFound}
+	ErrNoProvider               = &Error{Code: CodeNoProvider}
+	ErrActiveStoreSubscription  = &Error{Code: CodeActiveStoreSubscription}
+	ErrDpaRequired              = &Error{Code: CodeDpaRequired}
+	ErrBillingRequired          = &Error{Code: CodeBillingRequired}
 )
 
 func parseError(status int, h http.Header, body []byte) *Error {

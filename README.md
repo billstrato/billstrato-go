@@ -128,6 +128,15 @@ _, err = client.Catalog.Products.Upsert(ctx, billstrato.ProductParams{
 	Entitlements: []billstrato.ProductEntitlementParams{{Identifier: "pro"}},
 	Prices:       []billstrato.PriceParams{{Currency: "EUR", AmountMinor: 999, Interval: "month", TrialDays: 7}},
 })
+// A top-up only Pro customers can buy. Everybody else gets ErrEntitlementRequiredToBuy at the checkout.
+_, err = client.Catalog.Products.Upsert(ctx, billstrato.ProductParams{
+	Identifier:          "coins_500",
+	Name:                "500 coins",
+	Kind:                billstrato.KindConsumable,
+	Entitlements:        []billstrato.ProductEntitlementParams{{Identifier: "coins", Credits: 500}},
+	Prices:              []billstrato.PriceParams{{Currency: "EUR", AmountMinor: 499}},
+	RequiresEntitlement: billstrato.String("pro"),
+})
 ```
 
 ## Lists
