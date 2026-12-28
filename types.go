@@ -803,6 +803,8 @@ type ProjectContext struct {
 		DefaultCurrency string `json:"default_currency"`
 		Country         string `json:"country"`
 	} `json:"project"`
+	// AIClientsSeePersonalData: the workspace shows names, e-mail addresses and the like to its AI clients.
+	AIClientsSeePersonalData bool `json:"ai_clients_see_personal_data"`
 }
 
 // SetupStatus counts what a project has set up.

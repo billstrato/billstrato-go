@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.3 (2026-12-28)
+
+- `ProjectContext.AIClientsSeePersonalData`: whether the workspace shows names, e-mail addresses and the like to its AI clients.
+
 ## 0.1.2 (2026-12-17)
 
 - `CreditsResetPlan`: a refill takes back only what is left of the plan's own credits; top-ups the customer bought stay. `CreditsReset` still clears the whole balance.
