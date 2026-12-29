@@ -9,6 +9,9 @@ import (
 type CustomerRef struct {
 	ID        string `json:"id"`
 	AppUserID string `json:"app_user_id"`
+	// Aliases are other ids of the same customer: merged after the sign-in, or
+	// imported. An account of yours may be named here only.
+	Aliases []string `json:"aliases,omitempty"`
 }
 
 // Customer is a person or account in your app.
