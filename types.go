@@ -808,6 +808,27 @@ type ProjectContext struct {
 	} `json:"project"`
 	// AIClientsSeePersonalData: the workspace shows names, e-mail addresses and the like to its AI clients.
 	AIClientsSeePersonalData bool `json:"ai_clients_see_personal_data"`
+	// Tax is the VAT that checkouts and receipts carry. Nil: the server does not say.
+	Tax *TaxInfo `json:"tax"`
+}
+
+// TaxInfo is the VAT of a project's checkouts.
+type TaxInfo struct {
+	// Behavior: "inclusive" (prices hold the VAT) or "exclusive" (it comes on top).
+	Behavior string `json:"behavior"`
+	// Rates in basis points: 1900 is 19 %. 0 charges none.
+	RateBps        int32 `json:"rate_bps"`
+	ReducedRateBps int32 `json:"reduced_rate_bps"`
+	// Automatic: Stripe Tax works out the VAT.
+	Automatic bool `json:"automatic"`
+	// NoteDe and NoteEn go next to a price, e.g. "inkl. MwSt." or "Endpreis".
+	NoteDe string `json:"note_de"`
+	NoteEn string `json:"note_en"`
+}
+
+// Charged tells whether checkouts can carry VAT at all.
+func (t TaxInfo) Charged() bool {
+	return t.Automatic || t.RateBps > 0 || t.ReducedRateBps > 0
 }
 
 // SetupStatus counts what a project has set up.

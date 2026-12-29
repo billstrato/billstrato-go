@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.7 (2026-12-29)
+
+- `ProjectContext.Tax` (`TaxInfo`): the VAT that checkouts and receipts carry; `Charged()` is false for a small business with both rates at 0.
+
 ## 0.1.6 (2026-12-29)
 
 - Event type `subscription.price_change_reminder` (`EventPriceChangeReminder`): a week before an increase the customer has not answered. All price change events name the `Customer`.
