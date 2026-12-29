@@ -65,6 +65,7 @@ const (
 	EventSubscriptionActionRequired   EventType = "subscription.action_required"
 	EventSubscriptionTrialEnding      EventType = "subscription.trial_ending"
 	EventPriceChangeScheduled         EventType = "subscription.price_change_scheduled"
+	EventPriceChangeReminder          EventType = "subscription.price_change_reminder"
 	EventPriceChangePending           EventType = "subscription.price_change_pending"
 	EventPriceChangeAccepted          EventType = "subscription.price_change_accepted"
 	EventPriceChangeDeclined          EventType = "subscription.price_change_declined"
