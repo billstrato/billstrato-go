@@ -229,7 +229,8 @@ type DiscountParams struct {
 	// MaxPerCustomer limits how often one customer uses the code; open
 	// checkouts count until they expire.
 	MaxPerCustomer *int32 `json:"max_per_customer,omitempty"`
-	// FirstPurchaseOnly keeps the code for customers who never paid.
+	// FirstPurchaseOnly keeps the code for customers who never paid. On a code
+	// for one subscription product, one-time purchases do not count.
 	FirstPurchaseOnly bool `json:"first_purchase_only,omitempty"`
 }
 
