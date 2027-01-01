@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.8 (2027-01-01)
+
+- `CheckoutParams.EligibilityChecked`: your server vouches that this customer may buy products with `RequiresEntitlement`, e.g. because it gave them the plan itself.
+
 ## 0.1.7 (2026-12-29)
 
 - `ProjectContext.Tax` (`TaxInfo`): the VAT that checkouts and receipts carry; `Charged()` is false for a small business with both rates at 0.

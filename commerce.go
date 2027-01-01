@@ -35,6 +35,10 @@ type CheckoutParams struct {
 	PaymentMethods []string        `json:"payment_methods,omitempty"` // e.g. card, sepa_debit, paypal
 	Locale         string          `json:"locale,omitempty"`
 	Metadata       json.RawMessage `json:"metadata,omitempty"`
+	// EligibilityChecked says that your server has checked itself that this
+	// customer may buy products with RequiresEntitlement, for example because it
+	// gave them the plan and Billstrato does not know about it.
+	EligibilityChecked bool `json:"eligibility_checked,omitempty"`
 }
 
 // Create starts a hosted checkout and returns its URL. An identical open

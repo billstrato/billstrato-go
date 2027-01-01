@@ -69,7 +69,7 @@ func TestEveryRouteIsCoveredAndEveryFieldExists(t *testing.T) {
 			_, _ = c.Credits.Adjust(ctx, CreditParams{AppUserID: "u", Entitlement: "e", Delta: 1, Key: "k", Note: "n", ExpiresAt: &now})
 		},
 		func() {
-			_, _ = c.Checkout.Create(ctx, CheckoutParams{AppUserID: "u", Provider: ProviderStripe, Items: []CheckoutItem{{PriceID: "p"}}, SuccessURL: "s", CancelURL: "c", DiscountCode: "D", PaymentMethods: []string{"card"}, Locale: "de", Metadata: json.RawMessage(`{}`)})
+			_, _ = c.Checkout.Create(ctx, CheckoutParams{AppUserID: "u", Provider: ProviderStripe, Items: []CheckoutItem{{PriceID: "p"}}, SuccessURL: "s", CancelURL: "c", DiscountCode: "D", PaymentMethods: []string{"card"}, Locale: "de", Metadata: json.RawMessage(`{}`), EligibilityChecked: true})
 		},
 		func() { _, _ = c.Subscriptions.Cancel(ctx, "s", CancelImmediately, "r") },
 		func() { _, _ = c.Subscriptions.Resume(ctx, "s") },
